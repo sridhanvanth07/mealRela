@@ -5,6 +5,7 @@ from fastapi import HTTPException
 from sqlalchemy.exc import SQLAlchemyError
 
 from app.api import health
+from app.core.config import get_settings
 from app.main import app
 
 
@@ -20,7 +21,9 @@ def test_health_check_reports_success_when_database_query_succeeds(monkeypatch):
 
     monkeypatch.setattr(health, "engine", Engine())
     response = health.health_check()
-    assert response.model_dump() == {"status": "ok", "database": "connected"}
+    assert response.model_dump() == {
+        "status": "ok", "database": "connected", "storage_mode": get_settings().storage_mode,
+    }
 
 
 def test_health_check_reports_database_failure_without_leaking_details(monkeypatch):

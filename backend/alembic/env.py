@@ -8,14 +8,17 @@ from app.core.config import get_settings
 from app.database.base import Base
 
 config = context.config
+settings = get_settings()
+if settings.storage_mode != "persistent":
+    raise RuntimeError("Alembic migrations require DATABASE_URL for PostgreSQL; ephemeral demo storage is not a migration target")
 if config.config_file_name is not None:
     fileConfig(config.config_file_name)
-config.set_main_option("sqlalchemy.url", get_settings().database_url.replace("%", "%%"))
+config.set_main_option("sqlalchemy.url", settings.database_url.replace("%", "%%"))
 target_metadata = Base.metadata
 
 
 def run_migrations_offline() -> None:
-    context.configure(url=get_settings().database_url, target_metadata=target_metadata, literal_binds=True, dialect_opts={"paramstyle": "named"}, compare_type=True)
+    context.configure(url=settings.database_url, target_metadata=target_metadata, literal_binds=True, dialect_opts={"paramstyle": "named"}, compare_type=True)
     with context.begin_transaction():
         context.run_migrations()
 

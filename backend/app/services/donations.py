@@ -43,16 +43,11 @@ def list_provider_donations(db: Session, provider_id: uuid.UUID) -> list[Donatio
 
 
 def create_donation(db: Session, data: DonationCreate) -> Donation:
-    provider = db.get(Provider, data.provider_id)
-    if provider is None:
+    if db.get(Provider, data.provider_id) is None:
         raise HTTPException(status_code=404, detail="Provider not found")
     if data.collection_deadline <= datetime.now(timezone.utc):
         raise HTTPException(status_code=422, detail="Collection deadline must be in the future")
-    donation_data = data.model_dump()
-    if donation_data.get("latitude") is None and donation_data.get("longitude") is None and provider.demo_identity:
-        donation_data["latitude"] = 13.0418
-        donation_data["longitude"] = 80.2341
-    donation = Donation(**donation_data)
+    donation = Donation(**data.model_dump())
     db.add(donation)
     db.commit()
     db.refresh(donation)

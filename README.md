@@ -56,7 +56,7 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:5173](http://localhost:5173) and select **Provider**. Use **Donate surplus food** to start the voice flow or type the details manually. The provider dashboard refreshes records from PostgreSQL. The API base URL defaults to `http://localhost:8000/api/v1`; override it with `VITE_API_BASE_URL` before starting Vite.
+Open [http://localhost:5173](http://localhost:5173) and select **Provider**. Use **Donate surplus food** to start the voice flow or type the details manually. The provider dashboard refreshes records from PostgreSQL. The API base URL defaults to same-origin `/api/v1`; Vite proxies that path to local FastAPI during development, and the root Vercel service configuration routes it to the backend deployment.
 
 To demonstrate the NGO portal, select **NGO & kitchens** in the sidebar. The clearly labeled demo selector switches among seeded recipient organisations. Each selection loads that recipient's allocations, history, availability and reserved capacity. Offers can be accepted or declined, and profile settings can be edited. The portal refreshes every 30 seconds; this selector is not an authentication boundary.
 
@@ -97,7 +97,7 @@ Admin endpoints are read-only but also unauthenticated in this prototype. Protec
 
 ## Hackathon demo and deployment
 
-Follow [docs/hackathon-demo.md](docs/hackathon-demo.md) for a timed end-to-end walkthrough, voice/browser checks, troubleshooting, and deployment preparation. Before any public deployment, add authentication and role-based authorization to every mutation, demo selector, and admin endpoint; use a managed PostgreSQL database, a unique secret of at least 32 characters, and an explicit `BACKEND_CORS_ORIGINS` allowlist. Do not expose this unauthenticated prototype to unrestricted public users. For Vercel, set `VITE_API_BASE_URL` to the deployed backend's `/api/v1` URL. For Render or a similar Python host, run `alembic upgrade head` as a release/pre-deploy step and start with `python -m app`; configure the managed database URL and environment variables in the host's secret settings. No provider-specific deployment files or live deployment have been created or verified.
+Follow [docs/hackathon-demo.md](docs/hackathon-demo.md) for a timed end-to-end walkthrough, voice/browser checks, troubleshooting, and deployment preparation. Before public deployment, add authentication and role-based authorization to every mutation, demo selector, and admin endpoint; use managed PostgreSQL and a unique handover secret. Do not expose this unauthenticated prototype to unrestricted users. The root `vercel.json` routes the frontend and backend through one origin, so the Vercel demo does not need `VITE_API_BASE_URL`. For Render or a similar Python host, run `alembic upgrade head` as a release/pre-deploy step and start with `python -m app`; configure the managed database URL and environment variables in the host's secret settings.
 
 ### Optional PostgreSQL integration test
 
@@ -112,3 +112,7 @@ python -m pytest -m postgresql -q
 ```
 
 Only point this setting to a database dedicated to these tests. PostgreSQL row-lock behavior and real browser microphone behavior require environment-specific verification; see the demo runbook for the checklist.
+
+## Vercel deployment
+
+The root [vercel.json](vercel.json) defines Vercel Services for the `frontend/` Vite app and `backend/` FastAPI app. Requests under `/api/` route to FastAPI; all other paths route to the frontend. With `DATABASE_URL` unset, the backend starts in an explicitly labeled ephemeral SQLite demo mode and generates an instance-local handover secret, so no Vercel database or secret settings are required for a short demo. See [docs/vercel-deployment.md](docs/vercel-deployment.md) for limits and the persistent PostgreSQL option.

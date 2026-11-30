@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import os
 from contextlib import asynccontextmanager, suppress
 from collections.abc import AsyncIterator
 
@@ -8,7 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api.router import api_router
 from app.core.config import get_settings
-from app.database.session import SessionLocal
+from app.database.session import SessionLocal, initialize_demo_database
 from app.services.allocations import process_expired_offers
 
 settings = get_settings()
@@ -33,13 +34,17 @@ async def _expiry_worker() -> None:
 
 @asynccontextmanager
 async def lifespan(_: FastAPI) -> AsyncIterator[None]:
-    worker = asyncio.create_task(_expiry_worker(), name="mealrelay-allocation-expiry")
+    initialize_demo_database()
+    worker = None
+    if settings.storage_mode == "persistent" and not os.getenv("VERCEL"):
+        worker = asyncio.create_task(_expiry_worker(), name="mealrelay-allocation-expiry")
     try:
         yield
     finally:
-        worker.cancel()
-        with suppress(asyncio.CancelledError):
-            await worker
+        if worker is not None:
+            worker.cancel()
+            with suppress(asyncio.CancelledError):
+                await worker
 
 
 app = FastAPI(title=settings.app_name, version="0.2.0", description="MealRelay food rescue coordination API.", docs_url="/docs", redoc_url="/redoc", lifespan=lifespan)
